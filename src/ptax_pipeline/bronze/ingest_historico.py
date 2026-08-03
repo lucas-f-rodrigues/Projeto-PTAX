@@ -4,6 +4,8 @@ import argparse
 import uuid
 from datetime import date, datetime, timedelta
 
+
+from pyspark.sql import Window
 from pyspark.sql import SparkSession, DataFrame
 from ptax_pipeline.spark_utils import get_spark_session
 from pyspark.sql.types import StructType, StructField, StringType, DateType, BooleanType, TimestampType
@@ -73,14 +75,26 @@ def montar_linhas_bronze(
     # inteiro de volta pra string JSON (é isso que vira o raw_json).
     linhas_cotacoes = []
     for item in cotacoes_api:
+        data_hora_completa = item["dataHoraCotacao"]           # string completa, com hora
         data_str = item["dataHoraCotacao"][:10]            # "2026-07-01 13:11:..." -> "2026-07-01"
         data_cotacao = date.fromisoformat(data_str)        # string -> objeto date
         raw_json_str = json.dumps(item)                    # dict -> string JSON
-        linhas_cotacoes.append((data_cotacao, raw_json_str))
+        linhas_cotacoes.append((data_cotacao, data_hora_completa, raw_json_str))
 
     df_cotacoes = spark.createDataFrame(
         linhas_cotacoes,
-        ["data_cotacao", "raw_json"],
+        ["data_cotacao", "data_hora_completa", "raw_json"],
+    )
+    
+    # Deduplica por data_cotacao, mantendo só o registro com dataHoraCotacao mais recente
+    window_dedup = Window.partitionBy("data_cotacao").orderBy(F.col("data_hora_completa").desc())
+
+    df_cotacoes = (
+        df_cotacoes
+        .withColumn("_rn", F.row_number().over(window_dedup))
+        .filter(F.col("_rn") == 1)
+        .drop("_rn")
+        .drop("data_hora_completa")
     )
 
     # PASSO 3: LEFT JOIN -- mantém TODAS as linhas do calendário, mesmo que
