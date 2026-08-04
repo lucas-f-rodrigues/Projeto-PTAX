@@ -1,7 +1,3 @@
-<<<<<<< HEAD
-# Projeto-PTAX
-projeto de engenharia de dados processando dados de cotações do dolar
-=======
 # PTAX Pipeline
 
 Pipeline de engenharia de dados no Databricks que ingere, trata e agrega as cotações diárias do dólar (PTAX) publicadas pela API pública do Banco Central do Brasil. O projeto segue a arquitetura medalhão (bronze, silver, gold), com carga histórica desde 2016, atualização incremental diária, otimização via Liquid Clustering e orquestração como job agendado.
@@ -98,4 +94,3 @@ databricks bundle deploy --profile dev --target prod
 ## Segurança
 
 Nenhuma credencial fica no código ou no `databricks.yml`. A autenticação usa o profile configurado na Databricks CLI, e eventuais segredos futuros devem ser armazenados em um secret scope do Databricks, nunca em texto plano no repositório. O arquivo `.env` contém apenas configuração local de desenvolvimento e está listado no `.gitignore`.
->>>>>>> master
