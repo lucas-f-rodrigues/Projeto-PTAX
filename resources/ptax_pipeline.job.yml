@@ -1,65 +1,66 @@
-# A sample job for ptax_pipeline.
+# resources/ptax_pipeline.job.yml
 
 resources:
   jobs:
-    sample_job:
-      name: sample_job
+    ptax_pipeline_diario:
+      name: "PTAX - Pipeline Diario"
 
-      trigger:
-        # Run this job every day, exactly one day from the last run; see https://docs.databricks.com/api/workspace/jobs/create#trigger
-        periodic:
-          interval: 1
-          unit: DAYS
-
-      #email_notifications:
-      #  on_failure:
-      #    - your_email@example.com
-
-      parameters:
-        - name: catalog
-          default: ${var.catalog}
-        - name: schema
-          default: ${var.schema}
+      job_clusters:
+        - job_cluster_key: cluster_ptax
+          new_cluster:
+            spark_version: "15.4.x-scala2.12"
+            node_type_id: "Standard_D4s_v3"
+            num_workers: 1
+            data_security_mode: "SINGLE_USER"
 
       tasks:
-        - task_key: notebook_task
-          notebook_task:
-            notebook_path: ../src/sample_notebook.ipynb
-          job_cluster_key: job_cluster
-          libraries:
-            # By default we just include the .whl file generated for the ptax_pipeline package.
-            # See https://docs.databricks.com/dev-tools/bundles/library-dependencies.html
-            # for more information on how to add other libraries.
-            - whl: ../dist/*.whl
-        - task_key: python_wheel_task
-          depends_on:
-            - task_key: notebook_task
+        - task_key: bronze_incremental
+          job_cluster_key: cluster_ptax
           python_wheel_task:
             package_name: ptax_pipeline
-            entry_point: main
+            entry_point: bronze-diario
             parameters:
               - "--catalog"
               - "${var.catalog}"
-              - "--schema"
-              - "${var.schema}"
-          job_cluster_key: job_cluster
+              - "--bronze-schema"
+              - "${var.bronze_schema}"
           libraries:
-            # By default we just include the .whl file generated for the ptax_pipeline package.
-            # See https://docs.databricks.com/dev-tools/bundles/library-dependencies.html
-            # for more information on how to add other libraries.
             - whl: ../dist/*.whl
-        - task_key: refresh_pipeline
-          depends_on:
-            - task_key: notebook_task
-          pipeline_task:
-            pipeline_id: ${resources.pipelines.ptax_pipeline_etl.id}
 
-      job_clusters:
-        - job_cluster_key: job_cluster
-          new_cluster:
-            spark_version: 16.4.x-scala2.12
-            node_type_id: Standard_D3_v2
-            data_security_mode: DATA_SECURITY_MODE_AUTO
-            autoscale:
-              min_workers: 1
-              max_workers: 4
+        - task_key: silver_transform
+          job_cluster_key: cluster_ptax
+          depends_on:
+            - task_key: bronze_incremental
+          python_wheel_task:
+            package_name: ptax_pipeline
+            entry_point: silver-transform
+            parameters:
+              - "--catalog"
+              - "${var.catalog}"
+              - "--bronze-schema"
+              - "${var.bronze_schema}"
+              - "--silver-schema"
+              - "${var.silver_schema}"
+          libraries:
+            - whl: ../dist/*.whl
+
+        - task_key: gold_agrega
+          job_cluster_key: cluster_ptax
+          depends_on:
+            - task_key: silver_transform
+          python_wheel_task:
+            package_name: ptax_pipeline
+            entry_point: gold-agrega
+            parameters:
+              - "--catalog"
+              - "${var.catalog}"
+              - "--silver-schema"
+              - "${var.silver_schema}"
+              - "--gold-schema"
+              - "${var.gold_schema}"
+          libraries:
+            - whl: ../dist/*.whl
+
+      schedule:
+        quartz_cron_expression: "0 0 14 * * ?"
+        timezone_id: "America/Sao_Paulo"

@@ -3,6 +3,7 @@
 import argparse
 import uuid
 from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 
 from pyspark.sql import Window
@@ -11,6 +12,8 @@ from ptax_pipeline.spark_utils import get_spark_session
 from pyspark.sql.types import StructType, StructField, StringType, DateType, BooleanType, TimestampType
 from pyspark.sql import functions as F
 import json
+
+from pyspark.sql.types import StructType, StructField, DateType, StringType
 
 from ptax_pipeline.bronze.api_client import buscar_cotacoes_periodo
 
@@ -81,9 +84,15 @@ def montar_linhas_bronze(
         raw_json_str = json.dumps(item)                    # dict -> string JSON
         linhas_cotacoes.append((data_cotacao, data_hora_completa, raw_json_str))
 
+    schema_cotacoes = StructType([
+        StructField("data_cotacao", DateType(), nullable=False),
+        StructField("data_hora_completa", StringType(), nullable=False),
+        StructField("raw_json", StringType(), nullable=False),
+    ])
+
     df_cotacoes = spark.createDataFrame(
         linhas_cotacoes,
-        ["data_cotacao", "data_hora_completa", "raw_json"],
+        schema=schema_cotacoes,
     )
     
     # Deduplica por data_cotacao, mantendo só o registro com dataHoraCotacao mais recente
@@ -147,11 +156,11 @@ def main():
     parser = argparse.ArgumentParser(description="Carga histórica de cotações PTAX")
     parser.add_argument("--catalog", type=str, default="prod")
     parser.add_argument("--bronze-schema", type=str, default="bronze_dev")
-    parser.add_argument("--ano-inicial", type=int, default=date.today().year)
+    parser.add_argument("--ano-inicial", type=int, default=datetime.now(ZoneInfo("America/Sao_Paulo")).year)
     args = parser.parse_args()
 
     data_inicial = date(args.ano_inicial, 1, 1)
-    data_final = date.today()
+    data_final = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
     spark = get_spark_session()
 
     calendario_completo = gerar_calendario(data_inicial=data_inicial, data_final=data_final)

@@ -3,6 +3,8 @@
 import argparse
 import uuid
 from datetime import date, timedelta
+from zoneinfo import ZoneInfo
+from datetime import datetime
 
 from ptax_pipeline.spark_utils import get_spark_session
 from ptax_pipeline.bronze.api_client import buscar_cotacoes_periodo
@@ -25,7 +27,7 @@ def descobrir_data_inicial(spark, catalog: str, schema: str, dias_fallback: int 
     if data_ultima_exec is not None:
         return data_ultima_exec + timedelta(days=1)
     else:
-        return date.today() - timedelta(days=dias_fallback)
+        return datetime.now(ZoneInfo("America/Sao_Paulo")).date() - timedelta(days=dias_fallback)
         
     
 
@@ -49,8 +51,7 @@ def main():
     spark = get_spark_session()
     
     data_inicial = descobrir_data_inicial(spark, args.catalog, args.bronze_schema)
-    print(data_inicial)
-    data_final = date.today()
+    data_final = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
     
     if data_inicial > data_final:
         print(f"Extração do dia {data_final} já foi salva.")

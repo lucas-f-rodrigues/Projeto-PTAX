@@ -13,3 +13,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[project.scripts]
+bronze-diario = "ptax_pipeline.bronze.ingest_diario:main"
+silver-transform = "ptax_pipeline.silver.transform_cotacoes:main"
+gold-agrega = "ptax_pipeline.gold.agrega_mensal:main"
+
