@@ -1,0 +1,26 @@
+[project]
+name = "ptax_pipeline"
+version = "0.1.0"
+description = "Pipeline de ingestão PTAX (Banco Central) - medalhão bronze/silver/gold"
+requires-python = ">=3.10"
+dependencies = [
+    "requests",
+]
+
+[build-system]
+requires = ["setuptools>=68.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[project.scripts]
+bronze-diario = "ptax_pipeline.bronze.ingest_diario:main"
+silver-transform = "ptax_pipeline.silver.transform_cotacoes:main"
+gold-agrega = "ptax_pipeline.gold.agrega_mensal:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+]
+

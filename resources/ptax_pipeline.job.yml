@@ -1,0 +1,66 @@
+# resources/ptax_pipeline.job.yml
+
+resources:
+  jobs:
+    ptax_pipeline_diario:
+      name: "PTAX - Pipeline Diario"
+
+      job_clusters:
+        - job_cluster_key: cluster_ptax
+          new_cluster:
+            spark_version: "15.4.x-scala2.12"
+            node_type_id: "Standard_D4s_v3"
+            num_workers: 1
+            data_security_mode: "SINGLE_USER"
+
+      tasks:
+        - task_key: bronze_incremental
+          job_cluster_key: cluster_ptax
+          python_wheel_task:
+            package_name: ptax_pipeline
+            entry_point: bronze-diario
+            parameters:
+              - "--catalog"
+              - "${var.catalog}"
+              - "--bronze-schema"
+              - "${var.bronze_schema}"
+          libraries:
+            - whl: ../dist/*.whl
+
+        - task_key: silver_transform
+          job_cluster_key: cluster_ptax
+          depends_on:
+            - task_key: bronze_incremental
+          python_wheel_task:
+            package_name: ptax_pipeline
+            entry_point: silver-transform
+            parameters:
+              - "--catalog"
+              - "${var.catalog}"
+              - "--bronze-schema"
+              - "${var.bronze_schema}"
+              - "--silver-schema"
+              - "${var.silver_schema}"
+          libraries:
+            - whl: ../dist/*.whl
+
+        - task_key: gold_agrega
+          job_cluster_key: cluster_ptax
+          depends_on:
+            - task_key: silver_transform
+          python_wheel_task:
+            package_name: ptax_pipeline
+            entry_point: gold-agrega
+            parameters:
+              - "--catalog"
+              - "${var.catalog}"
+              - "--silver-schema"
+              - "${var.silver_schema}"
+              - "--gold-schema"
+              - "${var.gold_schema}"
+          libraries:
+            - whl: ../dist/*.whl
+
+      schedule:
+        quartz_cron_expression: "0 0 14 * * ?"
+        timezone_id: "America/Sao_Paulo"

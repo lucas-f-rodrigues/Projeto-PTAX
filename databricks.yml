@@ -1,0 +1,50 @@
+# This is a Databricks asset bundle definition for ptax_pipeline.
+# See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
+bundle:
+  name: ptax_pipeline
+  uuid: 4727ed3b-59c5-4c95-a4c4-b765f78c0e5d
+
+include:
+  - resources/*.yml
+
+artifacts:
+  python_artifact:
+    type: whl
+    build: uv build --wheel
+
+variables:
+  catalog:
+    description: Catálogo Unity Catalog usado pelo pipeline
+    default: prod
+  bronze_schema:
+    description: Schema da camada Bronze
+  silver_schema:
+    description: Schema da camada Silver
+  gold_schema:
+    description: Schema da camada Gold
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-7405610695898976.16.azuredatabricks.net
+    variables:
+      bronze_schema: bronze_dev
+      silver_schema: silver_dev
+      gold_schema: gold_dev
+    presets:
+      artifacts_dynamic_version: true
+
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-7405610695898976.16.azuredatabricks.net
+      root_path: /Workspace/Users/lucaslfr00@gmail.com/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      bronze_schema: bronze
+      silver_schema: silver
+      gold_schema: gold
+    permissions:
+      - user_name: lucaslfr00@gmail.com
+        level: CAN_MANAGE
