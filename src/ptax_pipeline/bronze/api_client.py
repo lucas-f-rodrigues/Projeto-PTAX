@@ -13,7 +13,6 @@ ESPERA_ENTRE_TENTATIVAS_SEGUNDOS = 30  # TODO: você decide se quer backoff expo
 def _formatar_data_ptax(d: date) -> str:
     """
     Converte um objeto date para o formato MM-DD-AAAA exigido pela API.
-    TODO: implementar usando strftime.
     """
     return d.strftime("%m-%d-%Y")
 
@@ -44,14 +43,6 @@ def buscar_cotacoes_periodo(data_inicial: date, data_final: date) -> list[dict]:
     Raises:
         requests.exceptions.RequestException: se todas as tentativas falharem.
     """
-    # TODO 1: montar os params (@dataInicial, @dataFinalCotacao, $format=json)
-    #         usando _formatar_data_ptax()
-    # TODO 2: loop de tentativas (for ou while, até MAX_TENTATIVAS)
-    # TODO 3: dentro do loop: requests.get(..., params=..., timeout=...)
-    # TODO 4: response.raise_for_status() -- isso já trata HTTP 4xx/5xx como exceção
-    # TODO 5: se sucesso, retornar response.json()["value"]
-    # TODO 6: se exceção de rede, esperar e tentar de novo (exceto na última tentativa,
-    #         aí relança a exceção)
     
     tentativas = 1
     data_inicial_format = _formatar_data_ptax(data_inicial)

@@ -104,7 +104,6 @@ def descobrir_watermark_gold(spark: SparkSession, catalog: str, gold_schema: str
     """
     Mesmo padrão da Silver: MAX(silver_max_atualizacao) já processado na Gold.
     """
-    # TODO: igual descobrir_watermark_silver, adaptado pra essa tabela/coluna
     try:
         result = spark.sql(f"SELECT MAX(silver_max_atualizacao) as watermark FROM {catalog}.{gold_schema}.cotacoes_mensais")
         data_watermark = result.collect()[0]["watermark"]
@@ -123,8 +122,6 @@ def filtrar_meses_para_gravar(df_agregados: DataFrame, watermark) -> DataFrame:
     (ou seja, meses que tiveram mudança desde a última execução da Gold).
     Lembrar de converter watermark pra UTC, mesmo bug que já vimos na Silver!
     """
-    # TODO: se watermark is None, retorna df_agregados inteiro
-    # TODO: senão, filtra com o mesmo cuidado de timezone que aplicamos em ler_incremento_bronze
     
     
     if watermark is None:
@@ -155,9 +152,6 @@ def merge_gold(spark: SparkSession, df_novo: DataFrame, catalog: str, gold_schem
 
 
 def main():
-    # TODO: argparse (--catalog, --silver-schema, --gold-schema)
-    # TODO: orquestrar: calcular_agregados_mensais -> descobrir_watermark_gold ->
-    #       filtrar_meses_para_gravar -> merge_gold (pular se vazio)
     parser = argparse.ArgumentParser(description="Agregação mensal - cotacoes PTAX")
     parser.add_argument("--catalog", type=str, default="prod")
     parser.add_argument("--silver-schema", type=str, default="silver_dev")

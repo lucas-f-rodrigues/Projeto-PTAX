@@ -17,11 +17,6 @@ def descobrir_watermark_silver(spark: SparkSession, catalog: str, silver_schema:
     Consulta o MAX(bronze_data_ingestao) já processado na Silver.
     Retorna None se a tabela Silver ainda não existe ou está vazia
     (nesse caso, processamos tudo que existir na Bronze).
-
-    TODO 1: rodar spark.sql(f"SELECT MAX(bronze_data_ingestao) as watermark FROM {catalog}.{silver_schema}.cotacoes")
-    TODO 2: extrair o valor via .collect()[0]["watermark"]
-    TODO 3: cuidado -- se a tabela não existir ainda, isso vai lançar exceção
-            (AnalysisException). Pense em como tratar esse caso (try/except?).
     """
     try:
         result = spark.sql(f"SELECT MAX(bronze_data_ingestao) as watermark FROM {catalog}.{silver_schema}.cotacoes")
@@ -54,16 +49,6 @@ def extrair_e_tipar(df_bronze: DataFrame) -> DataFrame:
     """
     Extrai os campos do raw_json e aplica tipagem + a normalização de
     dataHoraCotacao (arredondar pro segundo).
-
-    TODO 1: usar get_json_object(col("raw_json"), "$.cotacaoCompra").cast("double")
-            (mesma ideia pra cotacaoVenda)
-    TODO 2: extrair dataHoraCotacao como string, converter pra timestamp
-            (dica: to_timestamp), depois arredondar pro segundo
-            (dica: date_trunc("second", ...) trunca em vez de arredondar --
-            decida se trunc é aceitável ou se você quer round de verdade)
-    TODO 3: renomear data_ingestao (da Bronze) para bronze_data_ingestao
-    TODO 4: adicionar data_atualizacao_silver = current_timestamp()
-    TODO 5: selecionar só as colunas finais, na ordem do schema da Silver
     """
     df_extraido = (
         df_bronze

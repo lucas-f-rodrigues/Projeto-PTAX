@@ -32,7 +32,6 @@ def gerar_calendario(data_inicial: date, data_final: date) -> list[date]:
     Gera a lista de TODAS as datas do calendário entre data_inicial e data_final
     (inclusive), um item por dia -- inclusive fins de semana.
     Usada pra comparar com o que a API retornou e descobrir os dias "sem pregão".
-    TODO: implementar com um loop incrementando timedelta(days=1).
     """
     qtd_dias = (data_final - data_inicial).days
     
@@ -43,8 +42,6 @@ def buscar_historico_completo(ano_inicial: int) -> list[dict]:
     """
     Orquestra o loop ano a ano (ano_inicial até o ano atual), chamando
     buscar_cotacoes_periodo() uma vez por ano e acumulando o resultado.
-    TODO: usar datetime.now().year como limite superior.
-    TODO: para cada ano, chamar buscar_cotacoes_periodo(date(ano,1,1), date(ano,12,31))
     """
     now_year = datetime.now().year
     cotacoes_acumuladas = []
@@ -140,12 +137,6 @@ def gravar_bronze(spark: SparkSession, df: DataFrame, catalog: str, schema: str,
     """
     Grava as linhas na tabela {catalog}.{schema}.cotacoes_raw usando replaceWhere,
     sobrescrevendo apenas o intervalo de datas processado.
-
-    TODO 1: montar o predicado de replaceWhere, ex:
-            f"data_referencia >= '{data_inicial}' AND data_referencia <= '{data_final}'"
-    TODO 2: df.write.format("delta").mode("overwrite") \
-              .option("replaceWhere", predicado) \
-              .saveAsTable(f"{catalog}.{schema}.cotacoes_raw")
     """
     df.write.format("delta").mode("overwrite") \
         .option("replaceWhere", f"data_referencia >= '{data_inicial}' AND data_referencia <= '{data_final}'") \
@@ -182,72 +173,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-    
-    
-
-# def buscar_cotacoes_periodo(data_inicial: date, data_final: date) -> list[dict]:
-#     """
-#     Busca cotações PTAX para um intervalo de datas usando CotacaoDolarPeriodo.
-
-#     Regras já mapeadas na exploração da API:
-#     - A API já filtra fins de semana/feriados sozinha (não retorna esses dias).
-#     - Resposta vem no formato {"value": [...]}; pode vir vazio.
-#     - Sem necessidade de paginação testada até 1 ano; mesmo assim, considere
-#       logar um aviso se o volume vier suspeito (ex: > 366 registros).
-
-#     Comportamento esperado em caso de falha:
-#     - Até MAX_TENTATIVAS tentativas em caso de erro de rede/timeout/HTTP 5xx.
-#     - Espera ESPERA_ENTRE_TENTATIVAS_SEGUNDOS entre tentativas.
-#     - Se esgotar as tentativas, levanta a exceção (não engole o erro).
-
-#     Args:
-#         data_inicial: primeira data do intervalo (inclusive)
-#         data_final: última data do intervalo (inclusive)
-
-#     Returns:
-#         Lista de dicionários, cada um representando um item do campo "value"
-#         da resposta da API (pode ser lista vazia se não houver pregão no período).
-
-#     Raises:
-#         requests.exceptions.RequestException: se todas as tentativas falharem.
-#     """
-#     # TODO 1: montar os params (@dataInicial, @dataFinalCotacao, $format=json)
-#     #         usando _formatar_data_ptax()
-#     # TODO 2: loop de tentativas (for ou while, até MAX_TENTATIVAS)
-#     # TODO 3: dentro do loop: requests.get(..., params=..., timeout=...)
-#     # TODO 4: response.raise_for_status() -- isso já trata HTTP 4xx/5xx como exceção
-#     # TODO 5: se sucesso, retornar response.json()["value"]
-#     # TODO 6: se exceção de rede, esperar e tentar de novo (exceto na última tentativa,
-#     #         aí relança a exceção)
-    
-#     now_date = datetime.now()
-#     now_year = now_date.year()
-#     years_extrat = [[f"01-01-{i}",f"12-31-{i}"] for i in range(2016,now_year+1)]
-#     returns = []
-    
-#     for year_extrat in years_extrat:
-#         tentativas = 1
-#         url_get = BASE_URL + f"?@dataInicial='{year_extrat[0]}'&@dataFinalCotacao='{year_extrat[1]}'&$format=json"
-#         while True:
-#             try:
-#                 data = requests.get(url=url_get, timeout=10)
-                
-#                 data.raise_for_status()
-                
-#                 returns += data.json()["value"]
-#                 break
-
-#             except (requests.exceptions.HTTPError, requests.exceptions.RequestException) as err:
-#                 print(f"Erro HTTP encontrado: {err}")
-#                 tentativas += 1
-                
-#                 if tentativas > MAX_TENTATIVAS:
-#                     print("Número máximo de tentativas atingido. Travando execução.")
-#                     raise err
-                
-#                 sleep(ESPERA_ENTRE_TENTATIVAS_SEGUNDOS)
-    
-#     return returns
-        
-    
     
